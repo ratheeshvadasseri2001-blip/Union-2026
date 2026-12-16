@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNISON | Union Reveal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#f7d77a;--gold2:#b98222;--black:#070707}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 42%,#3b290b 0%,#171006 38%,#050505 78%);font-family:Montserrat,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 20%,#ffd76b22 0 2px,transparent 3px),radial-gradient(circle at 80% 30%,#ffd76b33 0 2px,transparent 3px),radial-gradient(circle at 35% 78%,#ffd76b22 0 2px,transparent 3px);background-size:130px 130px,170px 170px,110px 110px;animation:drift 12s linear infinite}
+@keyframes drift{to{background-position:130px -130px,-170px 170px,110px -110px}}
+.spark{position:fixed;width:4px;height:4px;border-radius:50%;background:#ffe7a1;box-shadow:0 0 12px 4px #d99a2b;opacity:.75;animation:twinkle 2.4s ease-in-out infinite alternate;pointer-events:none}
+@keyframes twinkle{from{transform:scale(.5);opacity:.25}to{transform:scale(1.5);opacity:1}}
+.wrap{width:min(92vw,760px);text-align:center;padding:28px 16px;position:relative;z-index:1}
+.kicker{font-size:clamp(11px,2.4vw,14px);letter-spacing:.34em;color:#eac66d;font-weight:700;margin-bottom:14px}
+h1{font-family:Cinzel,Georgia,serif;font-size:clamp(36px,8vw,66px);line-height:1.1;margin:0 0 10px;color:#ffe7a1;text-shadow:0 2px 0 #8b5d16,0 0 24px #e4a83288}
+.sub{font-size:clamp(11px,2.7vw,15px);letter-spacing:.15em;color:#e8d6a8;margin-bottom:28px}
+.card{position:relative;width:min(100%,650px);height:clamp(250px,55vw,350px);margin:auto;border:1px solid #d8aa4d;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#211708,#080808 45%,#30200a);box-shadow:0 0 0 5px #c18a2b22,0 18px 55px #000b,0 0 45px #d49b3333}
+.reveal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.reveal small{letter-spacing:.35em;color:#e8c66d;font-size:12px;font-weight:700}
+.name{font-family:Cinzel,Georgia,serif;font-size:clamp(56px,14vw,112px);font-weight:800;letter-spacing:.09em;margin:10px 0;background:linear-gradient(110deg,#fff5c9,#d49a31 28%,#fff0ad 48%,#a66a13 70%,#fff1b5);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 12px #d99d3b66)}
+.college{font-size:clamp(9px,2.2vw,13px);letter-spacing:.16em;color:#e9d7ad;line-height:1.6}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hint{margin:20px 0 0;color:#f4d98e;font-size:13px;letter-spacing:.08em;font-weight:700}
+.controls{display:flex;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+button{border:1px solid #e7c36c;border-radius:30px;padding:12px 22px;background:linear-gradient(135deg,#f3d47e,#a96d18);color:#1b1205;font-weight:800;letter-spacing:.08em;font-size:12px;cursor:pointer}
+button.secondary{background:#17120a;color:#f7d77a}
+.footer{margin-top:24px;font-size:10px;letter-spacing:.18em;color:#bca16a}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="spark" style="left:12%;top:18%"></div><div class="spark" style="left:83%;top:14%;animation-delay:.7s"></div><div class="spark" style="left:74%;top:78%;animation-delay:1.1s"></div><div class="spark" style="left:19%;top:82%;animation-delay:1.6s"></div><div class="spark" style="left:49%;top:9%;animation-delay:.3s"></div>
+<main class="wrap">
+  <div class="kicker">NIRMALA SADAN TRAINING COLLEGE FOR SPECIAL EDUCATION</div>
+  <h1>THE GRAND REVEAL</h1>
+  <div class="sub">UNITED IN UNITY · CELEBRATION IN JOY</div>
+  <section class="card" id="card" aria-label="Scratch to reveal the union name">
+    <div class="reveal">
+      <small>YOUR COLLEGE UNION</small>
+      <div class="name">UNISON</div>
+      <div class="college">TOGETHER WE SHINE<br>ONE TEAM · ONE SPIRIT</div>
+    </div>
+    <canvas id="foil"></canvas>
+  </section>
+  <div class="hint" id="hint">✨ SCRATCH HERE TO REVEAL YOUR UNION NAME ✨</div>
+  <div class="controls">
+    <button class="secondary" id="reset">RESET</button>
+    <button id="full">FULL SCREEN</button>
+  </div>
+  <div class="footer">A NEW CHAPTER · A UNITED SPIRIT</div>
+</main>
+<script>
+const canvas=document.getElementById('foil'),ctx=canvas.getContext('2d'),card=document.getElementById('card');
+let drawing=false,started=false,revealed=false,lastX=0,lastY=0,audioCtx=null,oscillators=[],gainNodes=[],soundTimer=null;
+function sizeCanvas(){
+ const r=card.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+ canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);paintFoil(r.width,r.height);
+}
+function paintFoil(w,h){
+ ctx.globalCompositeOperation='source-over';
+ const g=ctx.createLinearGradient(0,0,w,h);
+ g.addColorStop(0,'#f9e6a4');g.addColorStop(.22,'#b78329');g.addColorStop(.48,'#f8df91');g.addColorStop(.72,'#9c671d');g.addColorStop(1,'#f6d77f');
+ ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='rgba(45,25,4,.24)';ctx.font='700 17px Montserrat,Arial';ctx.textAlign='center';
+ ctx.fillText('✦  SCRATCH TO REVEAL  ✦',w/2,h/2-12);
+ ctx.font='600 11px Montserrat,Arial';ctx.fillText('A SPECIAL MOMENT IS WAITING FOR YOU',w/2,h/2+18);
+ for(let i=0;i<95;i++){let x=Math.random()*w,y=Math.random()*h;ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(x,y,Math.random()*1.5+.3,0,Math.PI*2);ctx.fill()}
+ ctx.globalCompositeOperation='destination-out';
+}
+function ensureAudio(){
+ if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC()}
+ if(audioCtx.state==='suspended')audioCtx.resume();
+}
+function startScratchSound(){
+ ensureAudio();if(!audioCtx||soundTimer)return;
+ // A soft continuous, original shimmering tone while the finger is scratching.
+ const master=audioCtx.createGain();master.gain.value=.035;master.connect(audioCtx.destination);
+ [523.25,659.25,783.99].forEach((freq,i)=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type='sine';o.frequency.value=freq;g.gain.value=[.28,.18,.12][i];
+  o.connect(g);g.connect(master);o.start();oscillators.push(o);gainNodes.push(g);
+ });
+ soundTimer={master};
+}
+function stopScratchSound(){
+ if(!soundTimer||!audioCtx)return;
+ const now=audioCtx.currentTime;
+ soundTimer.master.gain.setTargetAtTime(0,now,.08);
+ oscillators.forEach(o=>{try{o.stop(now+.35)}catch(e){}});
+ oscillators=[];gainNodes=[];soundTimer=null;
+}
+function playRevealFanfare(){
+ ensureAudio();if(!audioCtx)return;
+ const notes=[659.25,783.99,987.77,1318.51];
+ notes.forEach((f,i)=>{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,audioCtx.currentTime+i*.13);
+  g.gain.exponentialRampToValueAtTime(.11,audioCtx.currentTime+i*.13+.035);
+  g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+i*.13+.48);
+  o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.13);o.stop(audioCtx.currentTime+i*.13+.5);
+ });
+}
+function point(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function scratch(e){
+ if(!drawing)return;const p=point(e);
+ ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=46;
+ ctx.beginPath();ctx.moveTo(lastX,lastY);ctx.lineTo(p.x,p.y);ctx.stroke();
+ ctx.beginPath();ctx.arc(p.x,p.y,23,0,Math.PI*2);ctx.fill();
+ lastX=p.x;lastY=p.y;
+ checkReveal();
+}
+function checkReveal(){
+ try{
+  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;let clear=0,total=0;
+  for(let i=3;i<data.length;i+=32){total++;if(data[i]<80)clear++}
+  if(!revealed&&clear/total>.48){
+   revealed=true;canvas.style.transition='opacity .8s';canvas.style.opacity='0';
+   document.getElementById('hint').textContent='🎉 CONGRATULATIONS! THE UNION IS UNISON! 🎉';
+   playRevealFanfare();
+  }
+ }catch(e){}
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(revealed)return;e.preventDefault();drawing=true;canvas.setPointerCapture(e.pointerId);
+ const p=point(e);lastX=p.x;lastY=p.y;
+ if(!started){started=true;document.getElementById('hint').textContent='KEEP SCRATCHING TO REVEAL!';}
+ startScratchSound();scratch(e);
+});
+canvas.addEventListener('pointermove',scratch);
+function endScratch(){drawing=false;stopScratchSound()}
+canvas.addEventListener('pointerup',endScratch);canvas.addEventListener('pointercancel',endScratch);canvas.addEventListener('lostpointercapture',endScratch);
+document.getElementById('reset').addEventListener('click',()=>{
+ stopScratchSound();revealed=false;started=false;drawing=false;canvas.style.transition='none';canvas.style.opacity='1';
+ document.getElementById('hint').textContent='✨ SCRATCH HERE TO REVEAL YOUR UNION NAME ✨';sizeCanvas();
+});
+document.getElementById('full').addEventListener('click',()=>{
+ if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
+ else document.exitFullscreen?.();
+});
+window.addEventListener('resize',sizeCanvas);sizeCanvas();
+</script>
+</body></html>
